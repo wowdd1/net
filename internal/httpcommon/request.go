@@ -135,15 +135,19 @@ func EncodeHeaders(ctx context.Context, param EncodeHeadersParam, headerf func(n
 		// target URI (the path-absolute production and optionally a '?' character
 		// followed by the query production, see Sections 3.3 and 3.4 of
 		// [RFC3986]).
-		f(":authority", host)
+		// [DIA] Chrome writes pseudo-headers in the order
+		// :method, :authority, :scheme, :path. The stock order
+		// (:authority first) is a wire-visible HTTP/2 fingerprint
+		// difference against Chromium clients; reorder to match.
 		m := req.Method
 		if m == "" {
 			m = "GET"
 		}
 		f(":method", m)
+		f(":authority", host)
 		if !isNormalConnect {
-			f(":path", path)
 			f(":scheme", req.URL.Scheme)
+			f(":path", path)
 		}
 		if protocol != "" {
 			f(":protocol", protocol)
