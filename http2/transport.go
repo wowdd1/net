@@ -535,6 +535,19 @@ func (t *Transport) newClientConn(c net.Conn, singleUse bool, internalStateHook 
 	if maxHeaderTableSize != initialHeaderTableSize {
 		initialSettings = append(initialSettings, Setting{ID: SettingHeaderTableSize, Val: maxHeaderTableSize})
 	}
+	if t.ChromeFrameShape {
+		// Fork (Dia): byte-exact Chrome 158 SETTINGS order and values:
+		// HEADER_TABLE_SIZE=65536, ENABLE_PUSH=0, INITIAL_WINDOW_SIZE,
+		// MAX_HEADER_LIST_SIZE; Chrome does NOT send MAX_FRAME_SIZE. The
+		// x/net order (push, window, frame, list) differs and missing HTS
+		// stood out to fingerprinting middleboxes.
+		initialSettings = []Setting{
+			{ID: SettingHeaderTableSize, Val: 65536},
+			{ID: SettingEnablePush, Val: 0},
+			{ID: SettingInitialWindowSize, Val: uint32(cc.initialStreamRecvWindowSize)},
+			{ID: SettingMaxHeaderListSize, Val: 262144},
+		}
+	}
 
 	cc.bw.Write(clientPreface)
 	cc.fr.WriteSettings(initialSettings...)
@@ -1437,6 +1450,16 @@ func (cc *ClientConn) awaitOpenSlotForStreamLocked(cs *clientStream) error {
 }
 
 // requires cc.wmu be held
+// chromePrio returns the priority params Chrome sends on every request
+// HEADERS frame (exclusive, dep stream 0, weight 255) when the fork's
+// ChromeFrameShape is on; zero value otherwise.
+func chromePrio(t *Transport) PriorityParam {
+	if t == nil || !t.ChromeFrameShape {
+		return PriorityParam{}
+	}
+	return PriorityParam{StreamDep: 0, Exclusive: true, Weight: 255}
+}
+
 func (cc *ClientConn) writeHeaders(streamID uint32, endStream bool, maxFrameSize int, hdrs []byte) error {
 	first := true // first frame written (HEADERS is first, then CONTINUATION)
 	for len(hdrs) > 0 && cc.werr == nil {
@@ -1452,6 +1475,7 @@ func (cc *ClientConn) writeHeaders(streamID uint32, endStream bool, maxFrameSize
 				BlockFragment: chunk,
 				EndStream:     endStream,
 				EndHeaders:    endHeaders,
+				Priority: chromePrio(cc.t),
 			})
 			first = false
 		} else {

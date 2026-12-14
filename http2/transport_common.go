@@ -187,6 +187,13 @@ type Transport struct {
 	// [http.HTTP2Config.WriteByteTimeout] instead.
 	WriteByteTimeout time.Duration
 
+	// ChromeFrameShape, when true, makes the transport emit the
+	// byte-exact Chrome 158 frame layer: SETTINGS ordered
+	// HTS=65536/EP=0/IWS/MHL=262144 without MAX_FRAME_SIZE, and priority
+	// data (exclusive, dep 0, weight 255) on request HEADERS frames.
+	// For fingerprint-sensitive clients (Dia Chrome replay).
+	ChromeFrameShape bool
+
 	// MaxUploadBufferPerStream optionally sets the http2
 	// SETTINGS_INITIAL_WINDOW_SIZE the client advertises, in bytes.
 	// Zero keeps the x/net default (transportDefaultStreamFlow).
