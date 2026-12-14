@@ -75,6 +75,15 @@ func configFromTransport(h2 *Transport) http2Config {
 		PingTimeout:                 h2.PingTimeout,
 		WriteByteTimeout:            h2.WriteByteTimeout,
 	}
+	// Fork: allow a standalone http2.Transport (t1 == nil) to set the
+	// advertised stream window and connection WINDOW_UPDATE delta, for
+	// clients that need a byte-exact frame shape (Dia Chrome replay).
+	if h2.MaxUploadBufferPerStream != 0 {
+		conf.MaxUploadBufferPerStream = h2.MaxUploadBufferPerStream
+	}
+	if h2.MaxUploadBufferPerConnection != 0 {
+		conf.MaxUploadBufferPerConnection = h2.MaxUploadBufferPerConnection
+	}
 
 	// Unlike most config fields, where out-of-range values revert to the default,
 	// Transport.MaxReadFrameSize clips.

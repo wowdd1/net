@@ -187,6 +187,18 @@ type Transport struct {
 	// [http.HTTP2Config.WriteByteTimeout] instead.
 	WriteByteTimeout time.Duration
 
+	// MaxUploadBufferPerStream optionally sets the http2
+	// SETTINGS_INITIAL_WINDOW_SIZE the client advertises, in bytes.
+	// Zero keeps the x/net default (transportDefaultStreamFlow).
+	// Chrome advertises 6291456.
+	MaxUploadBufferPerStream int32
+
+	// MaxUploadBufferPerConnection optionally sets the connection-level
+	// WINDOW_UPDATE delta the client sends right after the initial
+	// SETTINGS frame. Zero keeps the x/net default
+	// (transportDefaultConnFlow). Chrome sends 15663105.
+	MaxUploadBufferPerConnection int32
+
 	// CountError, if non-nil, is called on HTTP/2 transport errors.
 	// It's intended to increment a metric for monitoring, such
 	// as an expvar or Prometheus metric.
